@@ -83,7 +83,7 @@ powershell -NoProfile -Command "Get-ChildItem -Path '!OUT_DIR!' -Filter *.rpyc -
 
 :: 7. Очистка от временных файлов .rpyc
 echo [5/5] Очистка: удаление файлов .rpyc...[cite: 1]
-del /s /q /f "!OUT_DIR!\*.rpyc" > nul[cite: 1]
+del /s /q /f "!OUT_DIR!\*.rpyc" > nul
 
 echo.
 echo ====================================================
