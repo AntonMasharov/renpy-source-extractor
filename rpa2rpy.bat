@@ -1,94 +1,94 @@
 @echo off
-:: Установка кодировки UTF-8 для корректного отображения текста
+:: Set UTF-8 code page for correct text display
 chcp 65001 > nul
 setlocal enabledelayedexpansion
 
 echo ====================================================
-echo   Ren'Py Авто-Распаковщик и Декомпилятор (rpa2rpy)
+echo   Ren'Py Auto-Unpacker and Decompiler (rpa2rpy)
 echo ====================================================
 echo.
 
-:: 1. Проверка Python
+:: 1. Check Python
 python --version >nul 2>&1
 if %errorlevel% neq 0 (
-    echo [ОШИБКА] Python не найден! Установите Python 3 и добавьте его в PATH при установке.
+    echo [ERROR] Python not found! Install Python 3 and add it to PATH during installation.
     goto end
 )
 
-:: 2. Автоматическая установка unrpa
-echo [1/5] Проверка и установка библиотеки unrpa...
+:: 2. Automatically install unrpa
+echo [1/5] Checking and installing the unrpa library...
 pip install unrpa --quiet
-echo Завершено.
+echo Done.
 echo.
 
-:: 3. Автоматическое скачивание актуального декомпилятора (unrpyc)
+:: 3. Automatically download the latest decompiler (unrpyc)
 set "SCRIPT_DIR=%~dp0"
 set "UNRPYC_DIR=%SCRIPT_DIR%unrpyc_master"
 set "UNRPYC_PATH=%UNRPYC_DIR%\unrpyc.py"
 
 if not exist "!UNRPYC_PATH!" (
-    echo [2/5] Декомпилятор не найден. Скачиваю последнюю версию с GitHub...
+    echo [2/5] Decompiler not found. Downloading the latest version from GitHub...
 
-    :: Используем встроенный в Windows curl для скачивания zip-архива репозитория
+    :: Use Windows' built-in curl to download the repository zip archive
     curl -L -s -o "%SCRIPT_DIR%unrpyc.zip" "https://github.com/CensoredUsername/unrpyc/archive/refs/heads/master.zip"
 
     if %errorlevel% neq 0 (
-        echo [ОШИБКА] Не удалось скачать декомпилятор. Проверьте интернет-соединение.
+        echo [ERROR] Failed to download the decompiler. Check your internet connection.
         goto end
     )
 
-    :: Распаковка архива средствами PowerShell
+    :: Extract the archive using PowerShell
     powershell -NoProfile -Command "Expand-Archive -Path '%SCRIPT_DIR%unrpyc.zip' -DestinationPath '%SCRIPT_DIR%temp_unrpyc' -Force"
 
-    :: Перенос содержимого в правильную папку и очистка временных файлов
+    :: Move the contents to the correct folder and clean up temp files
     move "%SCRIPT_DIR%temp_unrpyc\unrpyc-master" "!UNRPYC_DIR!" > nul
     rmdir /s /q "%SCRIPT_DIR%temp_unrpyc"
     del /q "%SCRIPT_DIR%unrpyc.zip"
 
-    echo Завершено. Декомпилятор успешно установлен в папку программы.
+    echo Done. The decompiler has been successfully installed in the program folder.
     echo.
 ) else (
-    echo [2/5] Актуальная версия декомпилятора уже установлена.
+    echo [2/5] The decompiler is already up to date.
     echo.
 )
 
-:: 4. Запрос путей у пользователя
-set /p "RPA_PATH=Шаг 3: Перетащите .rpa файл в это окно (или введите путь): "
+:: 4. Ask the user for paths
+set /p "RPA_PATH=Step 3: Drag and drop the .rpa file into this window (or type the path): "
 set "RPA_PATH=%RPA_PATH:"=%"
 
 if not exist "!RPA_PATH!" (
-    echo [ОШИБКА] Файл архива не найден по указанному пути: "!RPA_PATH!"
+    echo [ERROR] Archive file not found at the specified path: "!RPA_PATH!"
     goto end
 )
 
-set /p "OUT_DIR=Шаг 4: Введите путь к папке для распаковки ресурсов: "
+set /p "OUT_DIR=Step 4: Enter the path to the folder for extracted resources: "
 set "OUT_DIR=%OUT_DIR:"=%"
 
 echo.
 echo ====================================================
-echo Начинаем обработку... Это может занять некоторое время.
+echo Starting processing... This may take some time.
 echo ====================================================
 
-:: 5. Распаковка архива .rpa
-echo [3/5] Распаковка .rpa архива в целевую папку...
+:: 5. Extract the .rpa archive
+echo [3/5] Extracting the .rpa archive to the target folder...
 unrpa -mp "!OUT_DIR!" "!RPA_PATH!"
 if %errorlevel% neq 0 (
-    echo [ОШИБКА] Не удалось распаковать архив.
+    echo [ERROR] Failed to extract the archive.
     goto end
 )
 
-:: 6. Рекурсивная декомпиляция .rpyc файлов через PowerShell
-echo [4/5] Декомпиляция всех .rpyc файлов во всех подпапках...
+:: 6. Recursively decompile .rpyc files via PowerShell
+echo [4/5] Decompiling all .rpyc files in all subfolders...
 powershell -NoProfile -Command "Get-ChildItem -Path '!OUT_DIR!' -Filter *.rpyc -Recurse | ForEach-Object { & python '!UNRPYC_PATH!' $_.FullName }"
 
-:: 7. Очистка от временных файлов .rpyc
-echo [5/5] Очистка: удаление файлов .rpyc...[cite: 1]
+:: 7. Clean up temporary .rpyc files
+echo [5/5] Cleaning up: removing .rpyc files...
 del /s /q /f "!OUT_DIR!\*.rpyc" > nul
 
 echo.
 echo ====================================================
-echo [УСПЕХ] Все этапы успешно завершены![cite: 1]
-echo Исходный код (.rpy) и ресурсы находятся в:[cite: 1]
+echo [SUCCESS] All steps completed successfully!
+echo Source code (.rpy) and resources are located in:
 echo "!OUT_DIR!"
 echo ====================================================
 
